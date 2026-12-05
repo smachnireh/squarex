@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Квадратные уравнения</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ===== Общее: цвета, стекло, анимации ===== */
+:root{
+  color-scheme:dark;
+  --bg:#050506; --ink:#f5f5f7; --ink2:rgba(245,245,247,.62); --ink3:rgba(245,245,247,.4); --line:rgba(255,255,255,.12);
+  --ease:cubic-bezier(.22,1,.36,1);
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:hidden;position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(560px 560px at 12% 6%,rgba(255,255,255,.07),transparent 70%),
+             radial-gradient(700px 600px at 92% 75%,rgba(255,255,255,.05),transparent 70%),
+             radial-gradient(900px 500px at 50% 115%,#222226,transparent 70%)}
+main{position:relative}
+h1{font-weight:600;margin:0;letter-spacing:0}
+.sub{margin:8px 0 0;color:var(--ink2);line-height:1.5}
+.glass{position:relative;background:linear-gradient(140deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 60%,rgba(255,255,255,.05));
+  backdrop-filter:blur(28px) saturate(150%);-webkit-backdrop-filter:blur(28px) saturate(150%);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.04),0 20px 50px rgba(0,0,0,.5);
+  transition:transform .5s var(--ease),border-color .3s}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.12),transparent 26%)}
+.glass>*{position:relative}
+.label,.k{color:var(--ink2);font-size:14px}
+.label{margin:0 0 16px}
+.k{margin-bottom:12px}
+.term{display:flex;flex-direction:column;gap:6px}
+.term small{font-size:13px;color:var(--ink3)}
+.term .row{display:flex;align-items:baseline;gap:6px}
+.var{color:var(--ink)}
+input{border:1px solid var(--line);background:rgba(0,0,0,.32);color:var(--ink);font:500 24px "Inter",system-ui,sans-serif;text-align:center;outline:none;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.45);transition:border-color .3s var(--ease),background .3s var(--ease)}
+input:focus{border-color:rgba(255,255,255,.55);background:rgba(0,0,0,.45)}
+input.bad{border-style:dashed;border-color:rgba(255,255,255,.4)}
+.sign{border:1px solid var(--line);cursor:pointer;color:var(--ink);font:500 22px "Inter",sans-serif;padding:0;
+  background:linear-gradient(140deg,rgba(255,255,255,.14),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
+  transition:background .3s var(--ease),transform .3s var(--ease)}
+.sign:hover{background:linear-gradient(140deg,rgba(255,255,255,.2),rgba(255,255,255,.05))}
+.sign:active,.btn:active{transform:scale(.94)}
+.sign.pop{animation:pop .45s var(--ease)}
+.tools{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:500 14px "Inter",sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;transition:background .3s var(--ease),transform .3s var(--ease)}
+.btn:hover{background:rgba(255,255,255,.12)}
+.hint{color:var(--ink3);font-size:13px}
+.preview{font-weight:500;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:56px}
+.v{font-weight:600;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.dec{margin-top:10px;font-size:14px;color:var(--ink3);min-height:1.2em}
+.note{color:var(--ink2);font-size:15px;line-height:1.5}
+/* дроби и корни */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.8em;line-height:1.2;margin:0 2px}
+.fr>span:first-child{padding:0 5px 4px;border-bottom:1.5px solid currentColor}
+.fr>span:last-child{padding:4px 5px 0}
+.rad{display:inline-flex;align-items:stretch;line-height:1.15;margin:0 1px}
+.rs{width:.62em;flex:none;fill:none;stroke:currentColor;overflow:visible}
+.rs path{stroke-width:2.2px;vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.rv{border-top:2.2px solid currentColor;padding:0 .14em 0 .06em}
+.im{font-style:normal;margin:0 1px}
+/* анимации */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:0;transform:translateY(6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pop{40%{transform:scale(.88)}100%{transform:none}}
+.rise{animation:rise .8s var(--ease) both;animation-delay:calc(var(--d,0)*90ms)}
+.in{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*80ms)}
+.sw{animation:swap .45s var(--ease) both}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Стиль 1: компьютер ===== */
+@media(min-width:761px){
+  body{padding:56px 32px 64px;display:flex;justify-content:center}
+  main{width:100%;max-width:720px;display:flex;flex-direction:column;gap:16px}
+  header{margin-bottom:8px}
+  h1{font-size:34px}.sub{font-size:16px}
+  .res{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .res .glass:first-child{grid-column:1/-1}
+  .glass{border-radius:32px;padding:28px}
+  .glass:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2)}
+  .eq{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:12px 10px;font-size:26px}
+  input{width:112px;height:60px;border-radius:20px}
+  .var{font-size:26px}
+  .sign{width:44px;height:44px;border-radius:50%;margin-bottom:8px}
+  .eq0{padding-bottom:14px}
+  .hint{margin-left:auto}
+  .preview{font-size:32px}
+  .v{font-size:34px}
+}
+
+/* ===== Стиль 2: телефон ===== */
+@media(max-width:760px){
+  body{padding:24px 14px 40px}
+  main{display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto}
+  h1{font-size:26px}.sub{font-size:15px}
+  header{padding:4px 4px 6px}
+  .glass{border-radius:26px;padding:18px}
+  .eq{display:grid;grid-template-columns:56px 1fr;gap:14px 10px;align-items:end}
+  .eq>.term:first-child{grid-column:1/-1}
+  .eq .term .row{width:100%}
+  .eq .term small{display:none}
+  input{flex:1;min-width:0;height:56px;border-radius:18px;font-size:22px;text-align:left;padding:0 16px}
+  .var{font-size:22px;min-width:28px}
+  .sign{width:56px;height:56px;border-radius:18px;font-size:26px}
+  .eq0{display:none}
+  .tools .btn{flex:1;text-align:center;padding:14px 12px;font-size:15px}
+  .hint{width:100%;margin-top:2px}
+  .preview{font-size:24px;min-height:48px}
+  .res{display:flex;flex-direction:column;gap:14px}
+  .v{font-size:28px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="rise" style="--d:0">
+    <h1>Квадратные уравнения</h1>
+    <p class="sub">Введите коэффициенты — корни появятся сразу. Подойдут целые числа, десятичные и дроби.</p>
+  </header>
+
+  <section class="glass eqcard rise" style="--d:1">
+    <p class="label">Уравнение</p>
+    <div class="eq">
+      <div class="term"><small>a</small><div class="row"><input id="a" value="1" inputmode="text" autocomplete="off" aria-label="Коэффициент a"><span class="var">x²</span></div></div>
+      <button class="sign" id="sb" aria-label="Знак перед b">+</button>
+      <div class="term"><small>b</small><div class="row"><input id="b" value="-5" inputmode="text" autocomplete="off" aria-label="Коэффициент b"><span class="var">x</span></div></div>
+      <button class="sign" id="sc" aria-label="Знак перед c">+</button>
+      <div class="term"><small>c</small><div class="row"><input id="c" value="6" inputmode="text" autocomplete="off" aria-label="Коэффициент c"></div></div>
+      <span class="eq0">= 0</span>
+    </div>
+    <div class="tools">
+      <button class="btn" id="ex">Пример</button>
+      <button class="btn" id="clr">Очистить</button>
+      <span class="hint">Например: 3/4, −1/2, 0,25, 1/2+1/3</span>
+    </div>
+  </section>
+
+  <section class="glass pvcard rise" style="--d:2"><p class="label">Так выглядит ваше уравнение</p><div class="preview" id="prev"></div></section>
+
+  <div class="res" id="res"></div>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const MINUS="\u2212";
+const sg=x=>x<0n?-x:x;
+const gcd=(a,b)=>{a=sg(a);b=sg(b);while(b){[a,b]=[b,a%b]}return a};
+const mk=(n,d=1n)=>{if(d===0n)throw new Error("div0");if(d<0n){n=-n;d=-d}const g=gcd(n,d)||1n;return{n:n/g,d:d/g}};
+const add=(x,y)=>mk(x.n*y.d+y.n*x.d,x.d*y.d), sub=(x,y)=>mk(x.n*y.d-y.n*x.d,x.d*y.d);
+const mul=(x,y)=>mk(x.n*y.n,x.d*y.d), div=(x,y)=>mk(x.n*y.d,x.d*y.n);
+const isqrt=n=>{if(n<2n)return n;let x=BigInt(Math.floor(Math.sqrt(Number(n))))||1n;while(x*x>n)x=(x+n/x)/2n;while((x+1n)*(x+1n)<=n)x++;return x};
+
+function parse(src){
+  const s=src.replace(/[\s\u00a0]/g,"").replace(/,/g,".").replace(/[\u2212\u2013]/g,"-").replace(/[:÷]/g,"/").replace(/[×·]/g,"*");
+  if(!s)throw new Error("empty");
+  let i=0;const peek=()=>s[i];
+  function expr(){let v=term();while(peek()==="+"||peek()==="-"){const o=s[i++];const r=term();v=o==="+"?add(v,r):sub(v,r)}return v}
+  function term(){let v=unary();while(peek()==="*"||peek()==="/"){const o=s[i++];const r=unary();v=o==="*"?mul(v,r):div(v,r)}return v}
+  function unary(){if(peek()==="-"){i++;const v=unary();return mk(-v.n,v.d)}if(peek()==="+"){i++;return unary()}return prim()}
+  function prim(){
+    if(peek()==="("){i++;const v=expr();if(peek()!==")")throw new Error("paren");i++;return v}
+    const m=/^(\d*)(?:\.(\d*))?/.exec(s.slice(i));
+    if(!m||(m[1]===""&&!m[2]))throw new Error("num");
+    i+=m[0].length;const f=m[2]||"";
+    return mk(BigInt((m[1]||"0")+f),10n**BigInt(f.length));
+  }
+  const v=expr();if(i!==s.length)throw new Error("tail");return v;
+}
+
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const rad=m=>`<span class="rad"><svg class="rs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 58 L22 48 L50 96 L92 3 H100"/></svg><span class="rv">${m}</span></span>`;
+function fh(f,abs){const neg=f.n<0n&&!abs,n=sg(f.n);return (neg?MINUS:"")+(f.d===1n?String(n):fr(n,f.d))}
+const dec=x=>{if(!isFinite(x))return "—";const t=parseFloat(x.toFixed(4)).toString().replace(".",",");return t.startsWith("-")?MINUS+t.slice(1):t};
+function sqf(n){let k=1n,m=n;for(let p=2n;p<100000n&&p*p<=m;p++){while(m%(p*p)===0n){m/=p*p;k*=p}}const s=isqrt(m);if(s*s===m){k*=s;m=1n}return[k,m]}
+
+const state={sb:1n,sc:1n};
+function term(f,sym,first){
+  if(f.n===0n&&!first)return"";
+  const neg=f.n<0n,unit=sg(f.n)===1n&&f.d===1n;
+  const op=first?(neg?MINUS:""):`&nbsp;${neg?MINUS:"+"}&nbsp;`;
+  return `<span>${op}${unit?"":fh(f,true)}${sym}</span>`;
+}
+
+const res=$("res"),prev=$("prev");
+function swapText(el,h){if(el.innerHTML!==h){el.innerHTML=h;el.classList.remove("sw");void el.offsetWidth;el.classList.add("sw")}}
+function paint(list){
+  const cur=[...res.children];
+  if(cur.length!==list.length){
+    res.innerHTML=list.map((c,i)=>`<div class="glass in" style="--i:${i}"><div class="k">${c.k}</div><div class="v">${c.v}</div><div class="dec">${c.e||""}</div></div>`).join("");return}
+  cur.forEach((el,i)=>{const c=list[i];swapText(el.querySelector(".k"),c.k);swapText(el.querySelector(".v"),c.v);swapText(el.querySelector(".dec"),c.e||"")});
+}
+
+function render(){
+  const vals={};let ok=true;
+  ["a","b","c"].forEach(k=>{
+    try{let v=parse($(k).value);if(k==="b")v=mk(v.n*state.sb,v.d);if(k==="c")v=mk(v.n*state.sc,v.d);vals[k]=v;$(k).classList.remove("bad")}
+    catch(e){ok=false;$(k).classList.add("bad")}
+  });
+  if(!ok){swapText(prev,'<span class="note">Проверьте поля: не удалось разобрать число</span>');res.innerHTML="";return}
+  const{a,b,c}=vals;
+  let p=term(a,"x²",true)+term(b,"x",false)+term(c,"",false);
+  if(!a.n&&!b.n&&!c.n)p="0";
+  swapText(prev,`${p}<span>&nbsp;= 0</span>`);
+
+  if(a.n===0n){
+    if(b.n===0n){paint([{k:"Результат",v:c.n===0n?"x — любое число":"Решений нет",e:"Коэффициенты a и b равны нулю"}]);return}
+    const x=mk(-c.n*b.d,c.d*b.n);
+    paint([{k:"Это линейное уравнение (a = 0)",v:`x = ${fh(x)}`,e:"≈ "+dec(Number(x.n)/Number(x.d))}]);return}
+
+  const D=sub(mul(b,b),mul(mk(4n),mul(a,c)));
+  const list=[{k:"Дискриминант D = b² − 4ac",v:`D = ${fh(D)}`,e:D.n>0n?"Два корня":D.n===0n?"Один корень":"Действительных корней нет · два комплексных"}];
+
+  const l2=(x,y)=>x*y/gcd(x,y), L=l2(l2(a.d,b.d),c.d);
+  let A=a.n*L/a.d,B=b.n*L/b.d,C=c.n*L/c.d;
+  const g0=gcd(gcd(A,B),C)||1n;A/=g0;B/=g0;C/=g0;if(A<0n){A=-A;B=-B;C=-C}
+  const DI=B*B-4n*A*C;
+
+  if(DI>=0n&&isqrt(DI)**2n===DI){
+    const s=isqrt(DI),x1=mk(-B+s,2n*A),x2=mk(-B-s,2n*A),dd=x=>"≈ "+dec(Number(x.n)/Number(x.d));
+    if(DI===0n)list.push({k:"Корень",v:`x = ${fh(x1)}`,e:dd(x1)});
+    else list.push({k:"Корень x₁",v:`x₁ = ${fh(x1)}`,e:dd(x1)},{k:"Корень x₂",v:`x₂ = ${fh(x2)}`,e:dd(x2)});
+  }else{
+    const imag=DI<0n,[k,m]=sqf(imag?-DI:DI);
+    const g=gcd(gcd(B,k),2n*A),pp=-B/g,q=k/g,r=2n*A/g;
+    const root=sign=>{
+      const body=(q!==1n?q:"")+(imag?'<i class="im">i</i>':"")+(m>1n?rad(m):"");
+      let t=pp!==0n?(pp<0n?MINUS:"")+sg(pp)+`&nbsp;${sign}&nbsp;`+body:(sign===MINUS?MINUS:"")+body;
+      return r===1n?t:fr(t,r);
+    };
+    const vr=Math.sqrt(Number(imag?-DI:DI))/Number(2n*A),re=-Number(B)/Number(2n*A);
+    list.push({k:"Корень x₁",v:`x₁ = ${root("+")}`,e:imag?`≈ ${dec(re)} + ${dec(vr)} i`:"≈ "+dec(re+vr)},
+              {k:"Корень x₂",v:`x₂ = ${root(MINUS)}`,e:imag?`≈ ${dec(re)} ${MINUS} ${dec(vr)} i`:"≈ "+dec(re-vr)});
+  }
+  paint(list);
+}
+
+["a","b","c"].forEach(k=>$(k).addEventListener("input",render));
+function setSign(id,key,v){state[key]=v;const el=$(id);el.textContent=v===1n?"+":MINUS;el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}
+$("sb").onclick=()=>{setSign("sb","sb",-state.sb);render()};
+$("sc").onclick=()=>{setSign("sc","sc",-state.sc);render()};
+$("ex").onclick=()=>{$("a").value="1/2";$("b").value="3/4";$("c").value="1/3";setSign("sb","sb",-1n);setSign("sc","sc",1n);render()};
+$("clr").onclick=()=>{["a","b","c"].forEach(k=>$(k).value="");setSign("sb","sb",1n);setSign("sc","sc",1n);render()};
+render();
+})();
+</script>
+</body>
+</html>
